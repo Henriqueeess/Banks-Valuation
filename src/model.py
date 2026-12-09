@@ -53,7 +53,10 @@ def main() -> None:
     a = config.KE_ASSUMPTIONS
     prices = pd.read_parquet(config.DATA_RAW / "market" / "adj_close.parquet")
     betas = betas_by_year(weekly_returns(prices), a["beta_window_years"], a["blume_adjust"])
-    betas["ke"] = capm(betas["beta"], a["rf_nominal_brl"], a["erp"])
+    rf = pd.read_parquet(config.DATA_PROCESSED / "rf.parquet")  # python -m src.rf
+    rf = rf[rf["date"].dt.strftime("%m-%d") == "12-31"][["year", "rf_nominal"]]  # year-end Rf (Option B)
+    betas = betas.merge(rf, on="year", how="left")
+    betas["ke"] = capm(betas["beta"], betas["rf_nominal"], a["erp"])  # ERP still provisional (week 3, lesson 2)
 
     fund = pd.read_parquet(config.DATA_PROCESSED / "fundamentals.parquet")
     df = fund.merge(betas, on=["bank", "year"], how="left")

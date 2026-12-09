@@ -16,13 +16,16 @@ Em bancos, a dívida é insumo operacional, o capital regulatório limita o rein
 |---|---|
 | Lucro líquido e PL (DFP) | CVM Dados Abertos |
 | Selic e IPCA | BCB SGS (séries 432 e 433) |
+| NTN-B (juro real) | Tesouro Transparente — taxas do Tesouro Direto |
+| Expectativa de IPCA | BCB Focus (Olinda, mediana anual) |
 | Preços e IBOV | Yahoo Finance (`yfinance`) |
 | ERP, risco-país e betas setoriais | Damodaran *(semana 3)* |
 | Margem financeira, PDD e carteira | BCB IF.data *(semana 6)* |
 
 ## Metodologia
 - **ROE** = lucro líquido atribuído aos controladores / PL do controlador no início do ano.
-- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume). As premissas em `src/config.py` são **provisórias** até a semana 3.
+- **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) será calculada como sensibilidade.
+- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume). O ERP (5,5%) ainda é **provisório** até a próxima etapa.
 - **Modelo de Excess Return, P/VP justificado, cenários e decomposição do ROE** — em construção (ver roteiro).
 
 ## Estrutura do projeto
@@ -31,6 +34,7 @@ src/
   config.py      bancos, período, caminhos e premissas
   fetch.py       dados brutos -> data/raw/*.parquet
   transform.py   limpeza CVM -> data/processed/fundamentals.parquet
+  rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
   report.py      gráficos e tabelas -> outputs/
   diagnose.py    diagnóstico de cobertura dos dados
@@ -51,7 +55,8 @@ pytest
 - [x] Reestruturação do repositório, camadas em Parquet e testes
 - [x] Correção: dupla contagem do lucro; Ke calculado com o retorno realizado do IBOV
 - [x] Correção: Bradesco/BB/Santander sem dados após 2019 (o PL passou da conta 2.08 para a 2.07 em 2020)
-- [ ] Ke com fontes documentadas (NTN-B / Damodaran) e comparação de betas
+- [x] Rf em BRL: NTN-B + Focus (Opção B), série 2010–2025
+- [ ] ERP com fonte (Damodaran), Rf da Opção A como sensibilidade e comparação de betas
 - [ ] Valuation por Excess Return, valor por ação e upside/downside
 - [ ] P/VP justificado × de mercado, cenários e sensibilidade Ke × g
 - [ ] Decomposição do ROE (DuPont, IF.data)

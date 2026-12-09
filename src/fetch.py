@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from urllib.parse import quote
 
 import pandas as pd
 import requests
@@ -15,6 +16,9 @@ from src import config
 CVM_URL = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_{year}.zip"
 SGS_URL = ("https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados"
            "?formato=json&dataInicial=01/01/{ini}&dataFinal=31/12/{fim}")
+PTD_URL = ("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/"
+           "resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv")
+FOCUS_URL = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais"
 STATEMENTS = ["DRE", "BPP", "DFC_MI", "DMPL"]  # income, liabilities+equity, cash flow, equity changes
 
 
@@ -71,6 +75,36 @@ def fetch_sgs(serie: int, name: str) -> None:
     print(f"[BCB] {name}: {len(df)} obs")
 
 
+def fetch_ntnb() -> None:
+    """Tesouro Direto historical rates; keeps only the IPCA-linked bonds (NTN-B family)."""
+    r = requests.get(PTD_URL, timeout=300)
+    r.raise_for_status()
+    df = pd.read_csv(io.BytesIO(r.content), sep=";", decimal=",", encoding="latin1")
+    df = df[df["Tipo Titulo"].str.startswith("Tesouro IPCA+")].copy()
+    df["data_base"] = pd.to_datetime(df["Data Base"], dayfirst=True)
+    df["vencimento"] = pd.to_datetime(df["Data Vencimento"], dayfirst=True)
+    df = df.rename(columns={"Tipo Titulo": "tipo", "Taxa Compra Manha": "taxa_compra"})
+    out = config.DATA_RAW / "tesouro"
+    out.mkdir(parents=True, exist_ok=True)
+    df[["tipo", "data_base", "vencimento", "taxa_compra"]].to_parquet(out / "ntnb.parquet", index=False)
+    print(f"[TESOURO] NTN-B: {len(df)} rows, {df['data_base'].min().date()} -> {df['data_base'].max().date()}")
+
+
+def fetch_focus_ipca() -> None:
+    """Focus annual IPCA expectations (median), all reference years, since 2009-12."""
+    flt = quote("Indicador eq 'IPCA' and baseCalculo eq 0 and Data ge '2009-12-01'")
+    sel = quote("Data,DataReferencia,Mediana")
+    r = requests.get(f"{FOCUS_URL}?$filter={flt}&$select={sel}&$format=json&$top=100000", timeout=180)
+    r.raise_for_status()
+    df = pd.DataFrame(r.json()["value"])
+    df["Data"] = pd.to_datetime(df["Data"])
+    df["DataReferencia"] = df["DataReferencia"].astype(int)
+    out = config.DATA_RAW / "bcb"
+    out.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out / "focus_ipca.parquet", index=False)
+    print(f"[FOCUS] IPCA expectations: {len(df)} rows, up to {df['Data'].max().date()}")
+
+
 def fetch_prices() -> None:
     import yfinance as yf
 
@@ -87,6 +121,8 @@ def main() -> None:
     fetch_cvm()
     fetch_sgs(432, "selic_meta")
     fetch_sgs(433, "ipca_mensal")
+    fetch_ntnb()
+    fetch_focus_ipca()
     fetch_prices()
 
 

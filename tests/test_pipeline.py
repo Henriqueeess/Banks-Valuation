@@ -57,3 +57,32 @@ def test_blume_and_capm_are_ex_ante_and_positive():
     assert blume(1.5) == pytest.approx(1.335)
     ke = capm(blume(1.2), rf=0.13, erp=0.055)
     assert 0.13 < ke < 0.25  # legacy model produced Ke of -22% and +49%
+
+
+# ── Rf (Option B) ────────────────────────────────────────────────────────
+from src.rf import expected_inflation, fisher, ntnb_real_yield  # noqa: E402
+
+
+def test_fisher_is_multiplicative_not_additive():
+    assert fisher(0.07, 0.04) == pytest.approx(0.1128)  # 11.28%, not 11.00%
+    assert fisher(0.0, 0.05) == pytest.approx(0.05)
+
+
+def test_ntnb_picks_maturity_closest_to_target_on_last_available_day():
+    ntnb = pd.DataFrame({
+        "data_base": pd.to_datetime(["2025-12-30"] * 3 + ["2025-12-31"] * 3),
+        "vencimento": pd.to_datetime(["2030-05-15", "2035-05-15", "2050-08-15"] * 2),
+        "taxa_compra": [1.0, 2.0, 3.0, 7.0, 7.34, 7.0],
+    })
+    real, venc = ntnb_real_yield(ntnb, pd.Timestamp("2026-01-05"), target_years=10)
+    assert real == pytest.approx(0.0734) and venc.year == 2035
+
+
+def test_focus_uses_furthest_year_on_last_date_before_reference():
+    focus = pd.DataFrame({
+        "Data": pd.to_datetime(["2025-12-30"] * 2 + ["2026-01-05"] * 2),
+        "DataReferencia": [2028, 2029, 2029, 2030],
+        "Mediana": [3.4, 3.5, 3.6, 3.7],
+    })
+    pi, year = expected_inflation(focus, pd.Timestamp("2025-12-31"))
+    assert (pi, year) == (pytest.approx(0.035), 2029)  # ignores later 2026-01-05 data (no look-ahead)
