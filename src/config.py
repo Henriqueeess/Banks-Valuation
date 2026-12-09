@@ -24,8 +24,12 @@ MARKET_INDEX = "^BVSP"
 # dated inputs: NTN-B long real yield + Focus inflation (Option B) or
 # UST 10y + country risk (Option A); Damodaran ERP. See README/Method.
 # Country risk must be counted ONCE (either in Rf or in ERP, never both).
+# Rf (decided 2026-12-09): Option B — long NTN-B real yield combined with Focus
+# expected inflation via Fisher. Option A (UST + country risk) is a sensitivity.
+RF_TARGET_MATURITY_YEARS = 10  # NTN-B maturity closest to this horizon
+
 KE_ASSUMPTIONS = {
-    "rf_nominal_brl": 0.130,   # PLACEHOLDER: long nominal BRL risk-free
+    "rf_nominal_brl": 0.130,   # fallback only; Rf now comes from src/rf.py
     "erp": 0.055,              # PLACEHOLDER: equity risk premium (BRL)
     "beta_window_years": 5,    # weekly returns, rolling window
     "blume_adjust": True,      # beta_adj = 0.67*beta + 0.33*1
