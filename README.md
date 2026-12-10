@@ -39,6 +39,7 @@ Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam p
 - **Base de patrimônio (decisão 02, 10/12/2026): PL e ROE ex-ágio.** Com o PL crescendo a g, o ágio cresceria junto, o que não faz sentido. Mantemos o ágio fixo e valoramos sobre o PL ex-ágio (`src/basis.py`). Santander: ágio de R$ 27,8 bi da linha *Goodwill* do BPA da CVM. Itaú (~R$ 6 bi) e Bradesco (~R$ 9 bi): **estimativas** a partir da conciliação BRGAAP→IFRS dos releases; BB: imaterial. O BB também tem ~R$ 4,1 bi de instrumento híbrido (IECP) dentro do PL, descontado.
 - **Excess Return (`src/excess_return.py`):** Valor = PL₀ + Σ (ROEₜ − Ke)·PLₜ₋₁/(1+Ke)ᵗ + VT/(1+Ke)ᴺ, com VT = (ROE_LP − Ke)·PL_N/(Ke − g). ROE converge linearmente em 5 anos do ROE contábil ex-ágio de 2025 até o ROE_LP; payout derivado = 1 − g/ROE (o PL cresce exatamente a g). **ROE_LP = média dos últimos 10 anos do ROE contábil ex-ágio de cada banco** (regra fixada antes de ver os resultados).
 - **Cenários:** base (g = 5%), pessimista (Ke +1,5 p.p., ROE_LP −3 p.p., g = 3,5%) e otimista (Ke −1,0 p.p., ROE_LP +2 p.p., g = 6%, partindo do ROE recorrente divulgado). Sensibilidades Ke × g e ROE_LP × g e o ROE_LP implícito no preço de mercado saem em `outputs/`.
+- **Sensibilidade do Ke (`src/ke_option_a.py`, `src/ke_sensitivity.py`):** Opção A = UST 10 anos (FRED, 4,18%) + β × (ERP 4,23% + risco-país 3,24%), convertida para BRL pela paridade de inflação (IPCA esperado 3,5% × breakeven EUA 2,25%). Com o β setorial, Ke(A) = 9,9% contra 13,6% da Opção B: a Opção A não captura o juro real alto do Brasil, e por isso **não** é a base. Valor recalculado com Ke de A e B, β setorial e de regressão (`outputs/ke_sensitivity.csv`).
 - **Valor de mercado por classe:** ON × preço ON + PN × preço PN (aplicar o preço da PN a todas as ações superestima Itaú em 3,7% e Bradesco em 7,1%).
 
 ## Estrutura do projeto
@@ -51,6 +52,8 @@ src/
   beta_sector.py beta setorial do Damodaran (base do valuation)
   beta_diagnostics.py testes econométricos da regressão do beta
   basis.py       base ex-ágio/híbrido, ROE_LP e valor de mercado por classe ON/PN
+  ke_option_a.py Ke pela Opção A (sensibilidade)
+  ke_sensitivity.py valor sob 4 variantes de Ke
   excess_return.py modelo Excess Return, cenários e sensibilidades
   inputs.py      insumos do valuation (PL, payout, ações, preço, P/VP de mercado)
   rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
@@ -77,7 +80,7 @@ pytest
 - [x] Rf em BRL: NTN-B + Focus (Opção B), série 2010–2025
 - [x] ERP de mercado maduro (Damodaran), sem dupla contagem de risco-país
 - [x] Diagnóstico econométrico do beta e beta setorial do Damodaran como base
-- [ ] Opção A como sensibilidade (UST + risco-país)
+- [x] Opção A como sensibilidade (UST + risco-país)
 - [x] Valuation por Excess Return, valor por ação e upside/downside
 - [x] P/VP do modelo × de mercado, cenários e sensibilidades Ke × g e ROE_LP × g
 - [ ] Decomposição do ROE (DuPont, IF.data)

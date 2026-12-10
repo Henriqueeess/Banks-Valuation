@@ -136,6 +136,23 @@ def fetch_prices() -> None:
     print(f"[YF] prices: {px.shape[0]} days, {len(tickers)} tickers")
 
 
+FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}-01-01&coed={end}-12-31"
+
+
+def fetch_fred() -> None:
+    """UST 10y (DGS10) and 10y breakeven inflation (T10YIE), % a.a. — inputs of the Option A sensitivity."""
+    out = config.DATA_RAW / "fred"
+    out.mkdir(parents=True, exist_ok=True)
+    for sid in ["DGS10", "T10YIE"]:
+        r = requests.get(FRED_CSV.format(sid=sid, start=config.START_YEAR, end=config.END_YEAR), timeout=60)
+        r.raise_for_status()
+        df = pd.read_csv(io.StringIO(r.text), na_values=["."])
+        df.columns = ["date", "value"]
+        df["date"] = pd.to_datetime(df["date"])
+        df.dropna().to_parquet(out / f"{sid.lower()}.parquet", index=False)
+        print(f"[FRED] {sid}: {df['value'].notna().sum()} obs")
+
+
 def main() -> None:
     fetch_cvm()
     fetch_sgs(432, "selic_meta")
@@ -143,6 +160,7 @@ def main() -> None:
     fetch_ntnb()
     fetch_focus_ipca()
     fetch_damodaran()
+    fetch_fred()
     fetch_prices()
 
 

@@ -62,3 +62,16 @@ def test_goodwill_extracted_from_bpa_line():
              "CD_CONTA": "1.07.01", "DS_CONTA": "Intangíveis", "VL_CONTA": 5_000}]
     gw = extract_goodwill(pd.DataFrame(rows))
     assert len(gw) == 1 and gw.loc[0, "goodwill"] == 27_844_000
+
+
+def test_option_a_ke_usd_formula():
+    from src.ke_option_a import ke_usd
+    assert ke_usd(0.04, 1.0, 0.05, 0.03) == pytest.approx(0.12)
+    assert ke_usd(0.04, 0.5, 0.05, 0.03) == pytest.approx(0.08)
+
+
+def test_usd_to_brl_parity():
+    from src.ke_option_a import usd_to_brl
+    assert usd_to_brl(0.10, 0.04, 0.04) == pytest.approx(0.10)          # mesma inflação: sem ajuste
+    assert usd_to_brl(0.10, 0.05, 0.025) == pytest.approx(1.10 * 1.05 / 1.025 - 1)
+    assert usd_to_brl(0.10, 0.05, 0.025) > 0.10                          # BRL: inflação maior => Ke maior
