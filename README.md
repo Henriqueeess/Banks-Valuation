@@ -87,7 +87,8 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 python run.py              # fetch -> transform -> model -> report
 python -m src.diagnose     # cobertura ano × banco
-pytest
+pytest                     # 56 testes; os de contrato sobre dados reais são pulados se o pipeline não rodou
+pytest --cov=src           # cobertura
 ```
 
 ## Roteiro
