@@ -233,3 +233,23 @@ def test_extract_shares_uses_latest_version_and_subtracts_treasury():
                          "QT_ACAO_PREF_CAP_INTEGR": [50, 60], "QT_ACAO_PREF_TESOURO": [3, 6]})
     out = extract_shares(comp).loc[0]
     assert out["shares_raw"] == 110 and out["on_raw"] == 56 and out["pn_raw"] == 54
+
+
+def test_dmpl_cvm_double_deduction_is_flagged_and_accepted():
+    """BB 2022: o saldo final do arquivo da CVM desconta os proventos duas vezes."""
+    from src.transform import extract_distributions
+    eq_end, div, ni_v = 158.0, 12.0, 27.0
+    closing = eq_end - div                      # CVM deduz de novo
+    opening = 142.0
+    # abertura + proventos(-12) + lucro(27) + mutações internas(1) = 158 (balanço); arquivo mostra 146
+    rows = []
+    for code, desc, val in [("5.03", "Saldos Iniciais Ajustados", opening), ("5.04", "Transações de Capital", -div),
+                            ("5.04.07", "Juros sobre Capital Próprio", -div), ("5.05", "Resultado Abrangente", ni_v),
+                            ("5.05.01", "Lucro Líquido do Período", ni_v), ("5.05.02", "Outros", 0.0),
+                            ("5.06", "Mutações Internas", 1.0), ("5.07", "Saldos Finais", closing)]:
+        rows.append({"CNPJ_CIA": "X", "DT_REFER": "2022-12-31", "ORDEM_EXERC": "ÚLTIMO", "ESCALA_MOEDA": "UNIDADE",
+                     "COLUNA_DF": "Patrimônio Líquido", "CD_CONTA": code, "DS_CONTA": desc, "VL_CONTA": val})
+    eq = pd.DataFrame({"cnpj": ["X"], "year": [2022], "equity": [eq_end]})
+    ni = pd.DataFrame({"cnpj": ["X"], "year": [2022], "net_income": [ni_v]})
+    out = extract_distributions(pd.DataFrame(rows), eq, ni).iloc[0]
+    assert out["cvm_double_deduction"] and out["quality_ok"] and out["dividends_jcp"] == div
