@@ -1,7 +1,7 @@
-# Valuation dos Bancos Brasileiros — Modelo de Excess Return (v2, em desenvolvimento)
+# Valuation dos Bancos Brasileiros — Modelo de Excess Return (v2)
 
 > **Não é recomendação de investimento.** Projeto acadêmico e de portfólio.
-> *A versão em inglês deste README será publicada ao final do projeto.*
+> [English version](README.en.md) · Relatório completo: [`docs/relatorio_final.md`](docs/relatorio_final.md)
 
 Valuation dos quatro maiores bancos listados do Brasil — Itaú Unibanco (ITUB4), Bradesco (BBDC4), Banco do Brasil (BBAS3) e Santander Brasil (SANB11) — no período de 2010 a 2025.
 
@@ -19,22 +19,25 @@ Em bancos, a dívida é insumo operacional, o capital regulatório limita o rein
 | ERP implícito (S&P 500) e risco-país | Damodaran (`histimpl.xls`, `ctryprem.xlsx`) |
 | NTN-B (juro real) | Tesouro Transparente — taxas do Tesouro Direto |
 | Expectativa de IPCA | BCB Focus (Olinda, mediana anual) |
-| Preços e IBOV | Yahoo Finance (`yfinance`) |
+| Preços e IBOV | Yahoo Finance (`yfinance`), conferidos contra o arquivo oficial de cotações da B3 (COTAHIST) |
+| UST 10 anos e breakeven de inflação dos EUA | FRED (`DGS10`, `T10YIE`) — só na sensibilidade da Opção A |
 | Betas setoriais | Damodaran (`betaemerg.xls`, `betaGlobal.xls`) |
-| Margem financeira, PDD e carteira | BCB IF.data *(semana 6)* |
+| Ativo total, DRE e ágio | CVM Dados Abertos (BPA e DRE, IFRS consolidado) |
 
 ## Confiabilidade dos dados
 Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam por validações cruzadas no código:
 - **PL e lucro:** o PL vem do balanço e o lucro da DRE (linha do controlador); o lucro da DRE é conferido contra a DMPL.
 - **Dividendos (DMPL):** a CVM às vezes publica o PL total em colunas com o nome trocado; a coluna certa é identificada **pelo valor** (fecha com o balanço). Anos em que a DMPL não fecha internamente (saldo inicial + transações + resultado ≠ saldo final) são marcados e **excluídos** das médias (`outputs/data_quality_distributions.csv`).
 - **Ações:** a CVM informa em unidades para uns bancos e em milhares para outros; a escala é corrigida exigindo valor patrimonial por ação plausível (R$ 1–200).
-- **Preços:** fechamento **sem ajuste por proventos** na última data de negociação até 31/12/2025.
-- **Limitações:** preço da PN (ITUB4, BBDC4) aplicado a todas as ações; Santander em *units* (1 ON + 1 PN); possível instrumento híbrido no PL do BB a verificar.
+- **Preços:** fechamento **sem ajuste por proventos** na última data de negociação até 31/12/2025; iguais ao arquivo oficial da B3 nos quatro bancos.
+- **Conferência com os relatórios de RI:** lucro, PL, dividendos e ações de 2025 dos quatro bancos batem com os relatórios oficiais (a menos de arredondamento).
+- **Valor de mercado:** por classe (ON × preço ON + PN × preço PN), com as ações em circulação da CVM.
 
 ## Metodologia
 - **ROE** = lucro líquido atribuído aos controladores / PL do controlador no início do ano.
-- **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) será calculada como sensibilidade.
-- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume). - **Beta (decidido em 10/12/2026):** a **base do valuation é o beta setorial do Damodaran** (bancos de mercados emergentes, *Money Center*, 0,59, sem ajuste de Blume nem re-alavancagem). A regressão (semanal, 5 anos) fica para estimação, diagnóstico econométrico (`src/beta_diagnostics.py`) e verificação cruzada.
+- **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) é calculada como sensibilidade.
+- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume).
+- **Beta (decidido em 10/12/2026):** a **base do valuation é o beta setorial do Damodaran** (bancos de mercados emergentes, *Money Center*, 0,59, sem ajuste de Blume nem re-alavancagem). A regressão (semanal, 5 anos) fica para estimação, diagnóstico econométrico (`src/beta_diagnostics.py`) e verificação cruzada.
 - **ERP (decidido em 10/12/2026)** = prêmio implícito do S&P 500 no fim de cada ano (Damodaran), usado como prêmio de **mercado maduro**. Não se soma risco-país: ele já está no Rf (NTN-B). O risco-país do Brasil (3,24%, rating Ba1) fica guardado só para a sensibilidade da Opção A.
 - **Base de patrimônio (decisão 02, 10/12/2026): PL e ROE ex-ágio.** Com o PL crescendo a g, o ágio cresceria junto, o que não faz sentido. Mantemos o ágio fixo e valoramos sobre o PL ex-ágio (`src/basis.py`). Santander: ágio de R$ 27,8 bi da linha *Goodwill* do BPA da CVM. Itaú (~R$ 6 bi) e Bradesco (~R$ 9 bi): **estimativas** a partir da conciliação BRGAAP→IFRS dos releases; BB: imaterial. O BB também tem ~R$ 4,1 bi de instrumento híbrido (IECP) dentro do PL, descontado.
 - **Excess Return (`src/excess_return.py`):** Valor = PL₀ + Σ (ROEₜ − Ke)·PLₜ₋₁/(1+Ke)ᵗ + VT/(1+Ke)ᴺ, com VT = (ROE_LP − Ke)·PL_N/(Ke − g). ROE converge linearmente em 5 anos do ROE contábil ex-ágio de 2025 até o ROE_LP; payout derivado = 1 − g/ROE (o PL cresce exatamente a g). **ROE_LP = média dos últimos 10 anos do ROE contábil ex-ágio de cada banco** (regra fixada antes de ver os resultados).
@@ -98,6 +101,13 @@ pytest
 - [x] Valuation por Excess Return, valor por ação e upside/downside
 - [x] P/VP do modelo × de mercado, cenários e sensibilidades Ke × g e ROE_LP × g
 - [x] Decomposição do ROE (DuPont, DRE/BPA da CVM)
+- [x] Gráficos e relatório final
+- [x] README em inglês
 
 ## Limitações
-Betas de bancos são instáveis (controle estatal no BB, crise do Bradesco em 2023); o valuation é muito sensível a Ke − g; há diferenças entre COSIF e IFRS e entre ROE recorrente e contábil.
+- O Ke domina o resultado: o beta de regressão (Ke de 15,1% a 15,6%) transforma o upside moderado de Bradesco e Santander em downside. O Ke é único para os quatro bancos (beta setorial).
+- A regra do ROE de longo prazo (média de 10 anos ex-ágio) pesa muito, principalmente no Santander.
+- Ágio de Itaú e Bradesco é estimado; ágio do BB não confirmado.
+- Betas de regressão de bancos são instáveis (controle estatal no BB, crise do Bradesco em 2023).
+- Os dados são IFRS (CVM), não COSIF; o ROE do modelo é contábil, não o recorrente divulgado pelos bancos.
+- Detalhes e números no [relatório final](docs/relatorio_final.md). Exercício acadêmico, não recomendação de investimento.
