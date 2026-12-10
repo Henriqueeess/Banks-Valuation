@@ -30,7 +30,8 @@ RF_TARGET_MATURITY_YEARS = 10  # NTN-B maturity closest to this horizon
 
 KE_ASSUMPTIONS = {
     "rf_nominal_brl": 0.130,   # fallback only; Rf now comes from src/rf.py
-    "erp": 0.055,              # PLACEHOLDER: equity risk premium (BRL)
+    # ERP: mature-market implied premium (Damodaran, S&P 500 at each year-end) — src/erp.py.
+    # No country risk premium is added: it is already inside the NTN-B yield (Rf, Option B).
     "beta_window_years": 5,    # weekly returns, rolling window
     "blume_adjust": True,      # beta_adj = 0.67*beta + 0.33*1
 }

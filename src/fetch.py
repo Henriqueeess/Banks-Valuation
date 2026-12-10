@@ -19,6 +19,7 @@ SGS_URL = ("https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados"
 PTD_URL = ("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/"
            "resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv")
 FOCUS_URL = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais"
+DAMODARAN_BASE = "https://pages.stern.nyu.edu/~adamodar/pc/datasets/"
 STATEMENTS = ["DRE", "BPP", "DFC_MI", "DMPL"]  # income, liabilities+equity, cash flow, equity changes
 
 
@@ -105,6 +106,17 @@ def fetch_focus_ipca() -> None:
     print(f"[FOCUS] IPCA expectations: {len(df)} rows, up to {df['Data'].max().date()}")
 
 
+def fetch_damodaran() -> None:
+    """Raw Damodaran files: implied ERP history (S&P 500) and country risk premiums."""
+    out = config.DATA_RAW / "damodaran"
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ["histimpl.xls", "ctryprem.xlsx"]:
+        r = requests.get(DAMODARAN_BASE + name, timeout=120)
+        r.raise_for_status()
+        (out / name).write_bytes(r.content)
+        print(f"[DAMODARAN] {name}: {len(r.content) / 1e3:.0f} kB")
+
+
 def fetch_prices() -> None:
     import yfinance as yf
 
@@ -123,6 +135,7 @@ def main() -> None:
     fetch_sgs(433, "ipca_mensal")
     fetch_ntnb()
     fetch_focus_ipca()
+    fetch_damodaran()
     fetch_prices()
 
 
