@@ -14,11 +14,11 @@ from src.inputs import price_at
 from src.transform import fix_share_scale
 
 
-def adjusted_series() -> pd.DataFrame:
+def adjusted_series(goodwill_manual: dict | None = None) -> pd.DataFrame:
     """bank, year, net_income, equity, goodwill, hybrid, equity_adj, roe_adj (NI_t / equity_adj_{t-1})."""
     f = pd.read_parquet(config.DATA_PROCESSED / "fundamentals.parquet")
     f = f[["bank", "year", "net_income", "equity", "goodwill"]].copy()
-    manual = f["bank"].map(config.GOODWILL_MANUAL).fillna(0.0)
+    manual = f["bank"].map(goodwill_manual if goodwill_manual is not None else config.GOODWILL_MANUAL).fillna(0.0)
     f["goodwill_source"] = ["CVM" if g > 0 else ("estimativa" if m > 0 else "nenhum")
                             for g, m in zip(f["goodwill"], manual)]
     f["goodwill"] = f["goodwill"].where(f["goodwill"] > 0, manual)
@@ -43,8 +43,8 @@ def market_cap_by_class(close: pd.DataFrame, bank: dict, shares_row: pd.Series, 
     return {"mcap_class": total * p, "shares": total, "price_on": p, "price_pn": p}
 
 
-def build_basis() -> pd.DataFrame:
-    adj = adjusted_series()
+def build_basis(goodwill_manual: dict | None = None) -> pd.DataFrame:
+    adj = adjusted_series(goodwill_manual)
     shares = pd.read_parquet(config.DATA_PROCESSED / "shares_raw.parquet")
     close = pd.read_parquet(config.DATA_RAW / "market" / "close.parquet")
     rows = []

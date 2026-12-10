@@ -141,8 +141,16 @@ def extract_distributions(dmpl: pd.DataFrame, eq: pd.DataFrame, ni: pd.DataFrame
         cand = g.loc[g["CD_CONTA"] == "5.05.01", "value"].to_numpy()
         ni_found = bool(len(cand) and np.isfinite(ni_ref) and (np.abs(cand - ni_ref) / abs(ni_ref) < 0.005).any())
         resid_pct = resid / v("5.07") if v("5.07") else np.nan
-        out.append({"cnpj": cnpj, "year": year, "ni_found_in_dmpl": ni_found,
-                    "quality_ok": bool(err < 0.01 and abs(resid_pct) < 0.02 and ni_found), "dividends_jcp": -float(lvl2.loc[pay, "value"].sum()),
+        div = -float(lvl2.loc[pay, "value"].sum())
+        # CVM file artifact (BB 2022): closing balance deducts dividends/JCP a second time, so the roll-forward
+        # residual equals minus the distributions and closing + distributions equals the balance-sheet equity.
+        double_ded = bool(div > 0 and abs(resid + div) < 0.01 * div
+                          and abs(v("5.07") + div - eq_end[(cnpj, year)]) < 0.01 * abs(eq_end[(cnpj, year)]))
+        if double_ded:
+            err = abs(v("5.07") + div - eq_end[(cnpj, year)]) / abs(eq_end[(cnpj, year)])
+            resid_pct = (resid + div) / v("5.07")
+        out.append({"cnpj": cnpj, "year": year, "ni_found_in_dmpl": ni_found, "cvm_double_deduction": double_ded,
+                    "quality_ok": bool(err < 0.01 and abs(resid_pct) < 0.02 and ni_found), "dividends_jcp": div,
                     "buyback_net": -float(lvl2.loc[lvl2["CD_CONTA"].isin(["5.04.04", "5.04.05"]), "value"].sum()),
                     "ni_dmpl": v("5.05.01"), "oci": v("5.05.02"),
                     "col_match_err": err, "rollforward_resid": resid_pct})
