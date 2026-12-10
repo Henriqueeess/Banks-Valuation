@@ -6,6 +6,7 @@ outputs/*
 !data/processed/.gitkeep
 !outputs/figures/
 outputs/figures/*
+!outputs/figures/*.png
 !outputs/figures/.gitkeep
 *.xlsx
 

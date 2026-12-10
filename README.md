@@ -45,6 +45,12 @@ Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam p
 - **DuPont (`src/dupont.py`):** ROE = participação dos controladores × ROA consolidado × alavancagem, tudo sobre saldos do início do ano (identidade exata, erro < 1e-16). O ROA é aberto em margem bruta, outras receitas/despesas e imposto, em % do ativo. Usa a DRE e o BPA da CVM (IFRS, mesma base do modelo); as subcontas da DRE não são comparáveis entre bancos (o Itaú põe tarifas em 3.01 e provisões em 3.02), por isso só as linhas de 1º nível.
 - **Valor de mercado por classe:** ON × preço ON + PN × preço PN (aplicar o preço da PN a todas as ações superestima Itaú em 3,7% e Bradesco em 7,1%).
 
+## Resultados (31/12/2025)
+![Valor do modelo ÷ mercado](outputs/figures/football_field.png)
+![ROE ex-ágio e trajetória](outputs/figures/roe_trajetoria.png)
+![Sensibilidade Ke × g](outputs/figures/sensibilidade_ke_g.png)
+![Métodos de Ke](outputs/figures/ke_metodos.png)
+
 ## Estrutura do projeto
 ```
 src/
@@ -63,6 +69,7 @@ src/
   inputs.py      insumos do valuation (PL, payout, ações, preço, P/VP de mercado)
   rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
+  plots.py       gráficos do relatório (football field, ROE, mapas de calor, métodos de Ke)
   report.py      gráficos e tabelas -> outputs/
   diagnose.py    diagnóstico de cobertura dos dados
 tests/           pytest
