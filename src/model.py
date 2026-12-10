@@ -57,7 +57,14 @@ def main() -> None:
     rf = rf[rf["date"].dt.strftime("%m-%d") == "12-31"][["year", "rf_nominal"]]  # year-end Rf (Option B)
     erp = pd.read_parquet(config.DATA_PROCESSED / "erp.parquet")  # python -m src.erp
     betas = betas.merge(rf, on="year", how="left").merge(erp, on="year", how="left")
-    betas["ke"] = capm(betas["beta"], betas["rf_nominal"], betas["erp_mature"])
+    betas["ke"] = capm(betas["beta"], betas["rf_nominal"], betas["erp_mature"])  # regression beta (cross-check)
+
+    # BASE for the valuation (decided 2026-12-10): Damodaran emerging-markets bank beta.
+    # Published once a year (Jan/2026), so it is applied only on the valuation year.
+    from src.beta_sector import base_beta, load_all
+    b_sector = base_beta(load_all())
+    betas["beta_sector"] = np.where(betas["year"] == config.END_YEAR, b_sector, np.nan)
+    betas["ke_sector"] = capm(betas["beta_sector"], betas["rf_nominal"], betas["erp_mature"])
 
     fund = pd.read_parquet(config.DATA_PROCESSED / "fundamentals.parquet")
     df = fund.merge(betas, on=["bank", "year"], how="left")

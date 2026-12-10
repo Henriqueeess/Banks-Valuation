@@ -119,3 +119,64 @@ def test_ke_does_not_add_country_risk_on_top_of_ntnb():
     ke = capm(1.0, rf=0.1110, erp=0.0423)
     assert ke == pytest.approx(0.1533)
     assert capm(1.0, rf=0.1110, erp=0.0423 + 0.0324) > ke  # the (wrong) double-counted version is higher
+
+
+# ── Beta diagnostics and Damodaran sector beta ───────────────────────────
+from src.beta_diagnostics import diagnose_window, get_window, make_returns  # noqa: E402
+from src.beta_sector import parse_industry_betas  # noqa: E402
+
+TK = "BANK.SA"
+
+
+def _window(n=260, beta=1.2, hetero=False, fat=False, seed=0):
+    rng = np.random.default_rng(seed)
+    m = rng.normal(0, 0.03, n)
+    scale = 0.004 + (0.08 * np.abs(m) if hetero else 0.0)
+    e = rng.standard_t(3, n) * scale if fat else rng.normal(0, 1, n) * scale
+    idx = pd.date_range("2021-01-01", periods=n, freq="W-FRI")
+    return pd.DataFrame({TK: beta * m + e, "^BVSP": m}, index=idx)
+
+
+def test_diagnose_recovers_beta_and_ci_contains_truth():
+    d = diagnose_window(_window(), TK)
+    assert d["beta"] == pytest.approx(1.2, abs=0.05)
+    assert d["ci_hac_lo"] < 1.2 < d["ci_hac_hi"]
+    assert d["p_breusch_pagan"] > 0.05  # homoskedastic errors: no rejection
+
+
+def test_white_detects_heteroskedasticity_that_breusch_pagan_can_miss():
+    """Variance grows with |market| (symmetric): White (has x^2) catches it; Breusch-Pagan (linear in x) may not."""
+    d = diagnose_window(_window(hetero=True, n=400), TK)
+    assert d["p_white"] < 0.05
+
+
+def test_jarque_bera_flags_fat_tails_but_beta_stays_unbiased():
+    d = diagnose_window(_window(fat=True, n=600, seed=3), TK)
+    assert d["p_jarque_bera"] < 0.05 and d["kurtosis"] > 3
+    assert d["beta"] == pytest.approx(1.2, abs=0.1)  # fat tails hurt inference, not the slope
+
+
+def test_split_halves_detect_unstable_beta():
+    w = _window(n=300, beta=1.0, seed=5)
+    w.iloc[150:, 0] = 0.4 * w.iloc[150:, 1] + w.iloc[150:, 0] * 0  # beta drops to 0.4 in 2nd half
+    d = diagnose_window(w, TK)
+    assert d["beta_first_half"] > d["beta_second_half"] + 0.3
+
+
+def test_get_window_has_no_lookahead():
+    idx = pd.date_range("2019-01-04", "2026-06-30", freq="W-FRI")
+    rets = pd.DataFrame({TK: 0.01, "^BVSP": 0.01}, index=idx)
+    w = get_window(rets, TK, 2025, years=5)
+    assert w.index.max() <= pd.Timestamp("2025-12-31")
+
+
+def test_parse_industry_betas_reads_levered_beta():
+    raw = pd.DataFrame([
+        ["Date updated:", "2026-01-05", None, None, None, None],
+        ["Industry Name", "Number of firms", "Beta", "D/E Ratio", "Effective Tax rate", "Unlevered beta"],
+        ["Bank (Money Center)", 455, 0.5857, 1.79, 0.215, 0.2495],
+        ["Total Market", 9000, 1.0, 0.5, 0.2, 0.8],
+    ])
+    out = parse_industry_betas(raw)
+    assert out.loc[0, "industry"] == "Bank (Money Center)"
+    assert out.loc[0, "beta"] == pytest.approx(0.5857)

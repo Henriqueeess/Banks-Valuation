@@ -107,10 +107,10 @@ def fetch_focus_ipca() -> None:
 
 
 def fetch_damodaran() -> None:
-    """Raw Damodaran files: implied ERP history (S&P 500) and country risk premiums."""
+    """Raw Damodaran files: implied ERP (S&P 500), country risk premiums, sector betas."""
     out = config.DATA_RAW / "damodaran"
     out.mkdir(parents=True, exist_ok=True)
-    for name in ["histimpl.xls", "ctryprem.xlsx"]:
+    for name in ["histimpl.xls", "ctryprem.xlsx", "betaemerg.xls", "betaGlobal.xls"]:
         r = requests.get(DAMODARAN_BASE + name, timeout=120)
         r.raise_for_status()
         (out / name).write_bytes(r.content)
