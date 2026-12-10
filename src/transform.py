@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+import numpy as np
 import pandas as pd
 
 from src import config
@@ -96,6 +97,76 @@ def coverage_report(df: pd.DataFrame) -> pd.DataFrame:
     return df.pivot_table(index="year", columns="bank", values="roe", aggfunc="count").fillna(0).astype(int)
 
 
+# ── Distributions (dividends, JCP, buybacks) from the DMPL ───────────────────
+def _pick_equity_column(g: pd.DataFrame, equity_end: float) -> tuple[str | None, float]:
+    """Find the DMPL column holding total controlling equity.
+
+    Column LABELS are unreliable in the CVM files (e.g. Bradesco/BB/Santander publish the
+    total under 'Participação dos Não Controladores'), so the column is identified by VALUE:
+    the one whose closing balance (5.07) matches the equity taken from the balance sheet.
+    """
+    closing = g[g["CD_CONTA"] == "5.07"].groupby("COLUNA_DF")["value"].sum()
+    if closing.empty or not equity_end:
+        return None, np.nan
+    err = (closing - equity_end).abs() / abs(equity_end)
+    return err.idxmin(), float(err.min())
+
+
+def extract_distributions(dmpl: pd.DataFrame, eq: pd.DataFrame, ni: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Dividends + JCP paid, net buybacks and quality checks, per bank-year (R$).
+
+    Quality flags (a year is used only if all pass, see `quality_ok`):
+    * the total-equity column is found by VALUE (closing balance within 1% of the balance sheet);
+    * the statement rolls forward (opening + transactions + comprehensive result + internal = closing, within 2%);
+    * the net income from the DRE appears among the DMPL's 5.05.01 values (any column, within 0.5%).
+    """
+    df = _last_year_only(dmpl)
+    df["desc"] = _norm(df["DS_CONTA"])
+    eq_end = eq.set_index(["cnpj", "year"])["equity"]
+    ni_map = ni.set_index(["cnpj", "year"])["net_income"] if ni is not None else pd.Series(dtype=float)
+    out = []
+    for (cnpj, year), g in df.groupby(["CNPJ_CIA", "year"]):
+        if (cnpj, year) not in eq_end.index:
+            continue
+        col, err = _pick_equity_column(g, eq_end[(cnpj, year)])
+        if col is None:
+            continue
+        c = g[g["COLUNA_DF"] == col]
+        v = lambda code: float(c.loc[c["CD_CONTA"] == code, "value"].sum())  # noqa: E731
+        lvl2 = c[c["CD_CONTA"].str.match(r"^5\.04\.\d{2}$")]
+        pay = lvl2["desc"].str.contains("DIVIDENDO|JUROS SOBRE CAPITAL") & ~lvl2["desc"].str.contains("PRESCRIT")
+        opening = v("5.03") if (c["CD_CONTA"] == "5.03").any() else v("5.01") + v("5.02")
+        resid = v("5.07") - (opening + v("5.04") + v("5.05") + v("5.06"))
+        ni_ref = ni_map.get((cnpj, year), np.nan)
+        cand = g.loc[g["CD_CONTA"] == "5.05.01", "value"].to_numpy()
+        ni_found = bool(len(cand) and np.isfinite(ni_ref) and (np.abs(cand - ni_ref) / abs(ni_ref) < 0.005).any())
+        resid_pct = resid / v("5.07") if v("5.07") else np.nan
+        out.append({"cnpj": cnpj, "year": year, "ni_found_in_dmpl": ni_found,
+                    "quality_ok": bool(err < 0.01 and abs(resid_pct) < 0.02 and ni_found), "dividends_jcp": -float(lvl2.loc[pay, "value"].sum()),
+                    "buyback_net": -float(lvl2.loc[lvl2["CD_CONTA"].isin(["5.04.04", "5.04.05"]), "value"].sum()),
+                    "ni_dmpl": v("5.05.01"), "oci": v("5.05.02"),
+                    "col_match_err": err, "rollforward_resid": resid_pct})
+    return pd.DataFrame(out)
+
+
+def extract_shares(comp: pd.DataFrame) -> pd.DataFrame:
+    """Shares outstanding (total - treasury) from the capital composition, latest version per year."""
+    c = comp.copy()
+    c["year"] = pd.to_datetime(c["DT_REFER"]).dt.year
+    c = c.sort_values(["CNPJ_CIA", "year", "DT_REFER", "VERSAO"]).groupby(["CNPJ_CIA", "year"]).tail(1)
+    return pd.DataFrame({"cnpj": c["CNPJ_CIA"], "year": c["year"],
+                         "shares_raw": c["QT_ACAO_TOTAL_CAP_INTEGR"] - c["QT_ACAO_TOTAL_TESOURO"]}).reset_index(drop=True)
+
+
+def fix_share_scale(shares_raw: float, equity: float) -> tuple[float, int]:
+    """CVM reports shares in units for some companies and in thousands for others.
+    Book value per share must be plausible (R$ 1–200); otherwise multiply by 1,000."""
+    for scale in (1, 1_000):
+        if 1 <= equity / (shares_raw * scale) <= 200:
+            return shares_raw * scale, scale
+    raise ValueError(f"implausible book value per share for equity={equity:.3g}, shares={shares_raw:.3g}")
+
+
 def main() -> None:
     names = {b["cnpj"]: b["name"] for b in config.BANKS}
     ni = extract_net_income(_load("DRE"))
@@ -104,6 +175,13 @@ def main() -> None:
     df.insert(0, "bank", df["cnpj"].map(names))
     config.DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
     df.to_parquet(config.DATA_PROCESSED / "fundamentals.parquet", index=False)
+    dist = extract_distributions(_load("DMPL"), eq, ni)
+    dist.insert(0, "bank", dist["cnpj"].map(names))
+    dist.to_parquet(config.DATA_PROCESSED / "distributions.parquet", index=False)
+    comp = pd.concat([pd.read_parquet(f) for f in sorted((config.DATA_RAW / "cvm").glob("COMP_*.parquet"))])
+    sh = extract_shares(comp)
+    sh.insert(0, "bank", sh["cnpj"].map(names))
+    sh.to_parquet(config.DATA_PROCESSED / "shares_raw.parquet", index=False)
     print(coverage_report(df))
     print(df.pivot_table(index="year", columns="bank", values="roe").map("{:.1%}".format))
 

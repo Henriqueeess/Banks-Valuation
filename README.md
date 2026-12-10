@@ -23,6 +23,14 @@ Em bancos, a dívida é insumo operacional, o capital regulatório limita o rein
 | Betas setoriais | Damodaran (`betaemerg.xls`, `betaGlobal.xls`) |
 | Margem financeira, PDD e carteira | BCB IF.data *(semana 6)* |
 
+## Confiabilidade dos dados
+Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam por validações cruzadas no código:
+- **PL e lucro:** o PL vem do balanço e o lucro da DRE (linha do controlador); o lucro da DRE é conferido contra a DMPL.
+- **Dividendos (DMPL):** a CVM às vezes publica o PL total em colunas com o nome trocado; a coluna certa é identificada **pelo valor** (fecha com o balanço). Anos em que a DMPL não fecha internamente (saldo inicial + transações + resultado ≠ saldo final) são marcados e **excluídos** das médias (`outputs/data_quality_distributions.csv`).
+- **Ações:** a CVM informa em unidades para uns bancos e em milhares para outros; a escala é corrigida exigindo valor patrimonial por ação plausível (R$ 1–200).
+- **Preços:** fechamento **sem ajuste por proventos** na última data de negociação até 31/12/2025.
+- **Limitações:** preço da PN (ITUB4, BBDC4) aplicado a todas as ações; Santander em *units* (1 ON + 1 PN); possível instrumento híbrido no PL do BB a verificar.
+
 ## Metodologia
 - **ROE** = lucro líquido atribuído aos controladores / PL do controlador no início do ano.
 - **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) será calculada como sensibilidade.
@@ -39,6 +47,7 @@ src/
   erp.py         ERP de mercado maduro (Damodaran) -> data/processed/erp.parquet
   beta_sector.py beta setorial do Damodaran (base do valuation)
   beta_diagnostics.py testes econométricos da regressão do beta
+  inputs.py      insumos do valuation (PL, payout, ações, preço, P/VP de mercado)
   rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
   report.py      gráficos e tabelas -> outputs/
