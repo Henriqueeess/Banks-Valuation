@@ -228,5 +228,8 @@ def test_fix_share_scale_handles_units_and_thousands():
 
 def test_extract_shares_uses_latest_version_and_subtracts_treasury():
     comp = pd.DataFrame({"CNPJ_CIA": ["X", "X"], "DT_REFER": ["2025-12-31"] * 2, "VERSAO": [1, 2],
-                         "QT_ACAO_TOTAL_CAP_INTEGR": [100, 120], "QT_ACAO_TOTAL_TESOURO": [5, 10]})
-    assert extract_shares(comp).loc[0, "shares_raw"] == 110
+                         "QT_ACAO_TOTAL_CAP_INTEGR": [100, 120], "QT_ACAO_TOTAL_TESOURO": [5, 10],
+                         "QT_ACAO_ORDIN_CAP_INTEGR": [50, 60], "QT_ACAO_ORDIN_TESOURO": [2, 4],
+                         "QT_ACAO_PREF_CAP_INTEGR": [50, 60], "QT_ACAO_PREF_TESOURO": [3, 6]})
+    out = extract_shares(comp).loc[0]
+    assert out["shares_raw"] == 110 and out["on_raw"] == 56 and out["pn_raw"] == 54

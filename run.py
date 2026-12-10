@@ -5,7 +5,7 @@
 """
 import sys
 
-from src import beta_diagnostics, beta_sector, erp, fetch, inputs, model, report, rf, transform
+from src import beta_diagnostics, beta_sector, erp, fetch, inputs, basis, excess_return, model, report, rf, transform
 
 if __name__ == "__main__":
     if "--skip-fetch" not in sys.argv:
@@ -17,4 +17,6 @@ if __name__ == "__main__":
     beta_sector.main()
     beta_diagnostics.main()
     model.main()
+    basis.main()
+    excess_return.main()
     report.main()
