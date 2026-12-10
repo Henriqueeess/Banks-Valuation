@@ -95,7 +95,8 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 python run.py              # fetch -> transform -> model -> report
 python -m src.diagnose     # year × bank coverage
-pytest
+pytest                     # 56 tests; contract tests on real data are skipped if the pipeline has not run
+pytest --cov=src           # coverage
 ```
 
 ## Roadmap
