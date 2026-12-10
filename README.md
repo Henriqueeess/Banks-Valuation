@@ -42,6 +42,7 @@ Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam p
 - **Sensibilidade do Ke (`src/ke_option_a.py`, `src/ke_sensitivity.py`):** Opção A = UST 10 anos (FRED, 4,18%) + β × (ERP 4,23% + risco-país 3,24%), convertida para BRL pela paridade de inflação (IPCA esperado 3,5% × breakeven EUA 2,25%). Com o β setorial, Ke(A) = 9,9% contra 13,6% da Opção B: a Opção A não captura o juro real alto do Brasil, e por isso **não** é a base. Valor recalculado com Ke de A e B, β setorial e de regressão (`outputs/ke_sensitivity.csv`).
 - **Sensibilidade do ágio (`src/goodwill_sensitivity.py`):** variando o ágio estimado de Itaú (R$ 0–12 bi) e Bradesco (R$ 0–18 bi), o valor do caso-base muda no máximo ±2,4% (Itaú) e ±6% (Bradesco). Para o BB (R$ 0–3 bi) a mudança é ≤ 1,1%. A incerteza da estimativa não altera as conclusões.
 - **Reconciliação da DMPL (BB 2022):** o arquivo da CVM deduz proventos e juros do híbrido duas vezes no saldo final. Regra: se o resíduo do roll-forward é igual a −(proventos) e saldo final + proventos = PL do balanço (±1%), o ano é marcado `cvm_double_deduction` e as linhas de movimento são aceitas. 59 de 64 bank-anos passam (antes 58); os 5 restantes são do Santander.
+- **DuPont (`src/dupont.py`):** ROE = participação dos controladores × ROA consolidado × alavancagem, tudo sobre saldos do início do ano (identidade exata, erro < 1e-16). O ROA é aberto em margem bruta, outras receitas/despesas e imposto, em % do ativo. Usa a DRE e o BPA da CVM (IFRS, mesma base do modelo); as subcontas da DRE não são comparáveis entre bancos (o Itaú põe tarifas em 3.01 e provisões em 3.02), por isso só as linhas de 1º nível.
 - **Valor de mercado por classe:** ON × preço ON + PN × preço PN (aplicar o preço da PN a todas as ações superestima Itaú em 3,7% e Bradesco em 7,1%).
 
 ## Estrutura do projeto
@@ -54,6 +55,7 @@ src/
   beta_sector.py beta setorial do Damodaran (base do valuation)
   beta_diagnostics.py testes econométricos da regressão do beta
   basis.py       base ex-ágio/híbrido, ROE_LP e valor de mercado por classe ON/PN
+  dupont.py      decomposição do ROE (DRE e BPA da CVM)
   goodwill_sensitivity.py sensibilidade ao ágio estimado
   ke_option_a.py Ke pela Opção A (sensibilidade)
   ke_sensitivity.py valor sob 4 variantes de Ke
@@ -86,7 +88,7 @@ pytest
 - [x] Opção A como sensibilidade (UST + risco-país)
 - [x] Valuation por Excess Return, valor por ação e upside/downside
 - [x] P/VP do modelo × de mercado, cenários e sensibilidades Ke × g e ROE_LP × g
-- [ ] Decomposição do ROE (DuPont, IF.data)
+- [x] Decomposição do ROE (DuPont, DRE/BPA da CVM)
 
 ## Limitações
 Betas de bancos são instáveis (controle estatal no BB, crise do Bradesco em 2023); o valuation é muito sensível a Ke − g; há diferenças entre COSIF e IFRS e entre ROE recorrente e contábil.

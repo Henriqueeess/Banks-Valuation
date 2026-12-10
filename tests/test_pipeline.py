@@ -253,3 +253,18 @@ def test_dmpl_cvm_double_deduction_is_flagged_and_accepted():
     ni = pd.DataFrame({"cnpj": ["X"], "year": [2022], "net_income": [ni_v]})
     out = extract_distributions(pd.DataFrame(rows), eq, ni).iloc[0]
     assert out["cvm_double_deduction"] and out["quality_ok"] and out["dividends_jcp"] == div
+
+
+def test_dupont_level1_components_add_up_to_consolidated_income():
+    from src.dupont import _level1
+    def r(code, val, year=2025):
+        return {"CNPJ_CIA": "X", "DT_REFER": f"{year}-12-31", "ORDEM_EXERC": "ÚLTIMO", "ESCALA_MOEDA": "UNIDADE",
+                "CD_CONTA": code, "DS_CONTA": "x", "VL_CONTA": val}
+    dre = pd.DataFrame([r("3.03", 101.0), r("3.04", -95.4), r("3.05", 5.6), r("3.06", 11.2), r("3.08", 0.0),
+                        r("3.09", 16.8), r("3.10", 0.0), r("3.11", 16.8)])
+    out = _level1(dre).iloc[0]
+    assert out["ni_cons"] == pytest.approx(16.8)
+    assert out["gross"] + out["other_op"] + out["tax"] == pytest.approx(out["ni_cons"])
+    # banco sem 3.11 (ex.: Itaú): usa 3.09
+    dre2 = pd.DataFrame([r("3.03", 100.0), r("3.04", -60.0), r("3.05", 40.0), r("3.06", -5.0), r("3.09", 35.0)])
+    assert _level1(dre2).iloc[0]["ni_cons"] == pytest.approx(35.0)
