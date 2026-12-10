@@ -59,6 +59,11 @@ def fetch_cvm(years=None) -> None:
             df = df[df["CNPJ_CIA"].isin(cnpjs)]
             df.to_parquet(out / f"{stmt}_{year}.parquet", index=False)
             print(f"  {stmt}: {len(df):>6} rows | banks: {df['CNPJ_CIA'].nunique()}")
+        # share counts (capital composition) are inside the same DFP zip
+        comp = [n for n in zf.namelist() if "composicao_capital" in n]
+        if comp:
+            c = pd.read_csv(zf.open(comp[0]), sep=";", encoding="latin1")
+            c[c["CNPJ_CIA"].isin(cnpjs)].to_parquet(out / f"COMP_{year}.parquet", index=False)
 
 
 def fetch_sgs(serie: int, name: str) -> None:

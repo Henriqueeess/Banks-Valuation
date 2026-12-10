@@ -15,7 +15,7 @@ BANKS = [
     {"name": "Itaú Unibanco",   "ticker": "ITUB4.SA",  "cnpj": "60.872.504/0001-23"},
     {"name": "Bradesco",        "ticker": "BBDC4.SA",  "cnpj": "60.746.948/0001-12"},
     {"name": "Banco do Brasil", "ticker": "BBAS3.SA",  "cnpj": "00.000.000/0001-91"},
-    {"name": "Santander BR",    "ticker": "SANB11.SA", "cnpj": "90.400.888/0001-42"},
+    {"name": "Santander BR",    "ticker": "SANB11.SA", "cnpj": "90.400.888/0001-42", "shares_per_unit": 2},  # unit = 1 ON + 1 PN
 ]
 MARKET_INDEX = "^BVSP"
 

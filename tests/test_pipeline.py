@@ -180,3 +180,53 @@ def test_parse_industry_betas_reads_levered_beta():
     out = parse_industry_betas(raw)
     assert out.loc[0, "industry"] == "Bank (Money Center)"
     assert out.loc[0, "beta"] == pytest.approx(0.5857)
+
+
+# ── Distributions (DMPL), shares and valuation inputs ────────────────────
+from src.transform import extract_distributions, extract_shares, fix_share_scale  # noqa: E402
+
+
+def _dmpl(closing=1000.0):
+    """Total equity sits under a WRONG label ('Participação dos Não Controladores'), as in Bradesco/BB/Santander."""
+    def r(code, desc, val, col="Participação dos Não Controladores"):
+        return {"CNPJ_CIA": "X", "DT_REFER": "2024-12-31", "ORDEM_EXERC": "ÚLTIMO", "ESCALA_MOEDA": "UNIDADE",
+                "CD_CONTA": code, "DS_CONTA": desc, "COLUNA_DF": col, "VL_CONTA": val}
+    return pd.DataFrame([
+        r("5.01", "Saldos Iniciais", 900), r("5.03", "Saldos Iniciais Ajustados", 900),
+        r("5.04", "Transações de Capital com os Sócios", -80),
+        r("5.04.04", "Ações em Tesouraria Adquiridas", 0),
+        r("5.04.06", "Dividendos", -50), r("5.04.07", "Juros sobre Capital Próprio", -30),
+        r("5.05", "Resultado Abrangente Total", 180), r("5.05.01", "Lucro Líquido do Período", 180),
+        r("5.06", "Mutações Internas do Patrimônio Líquido", 0), r("5.07", "Saldos Finais", closing),
+        r("5.07", "Saldos Finais", 3, col="Patrimônio Líquido"),  # decoy column with the "right" label
+    ])
+
+
+_EQ = pd.DataFrame({"cnpj": ["X"], "year": [2024], "equity": [1000.0]})
+_NI = pd.DataFrame({"cnpj": ["X"], "year": [2024], "net_income": [180.0]})
+
+
+def test_distributions_identify_equity_column_by_value_not_label():
+    d = extract_distributions(_dmpl(), _EQ, _NI).iloc[0]
+    assert d["dividends_jcp"] == 80
+    assert d["quality_ok"]
+    assert d["dividends_jcp"] / 180 == pytest.approx(0.444, abs=1e-3)  # payout on net income of 180
+
+
+def test_distributions_flag_year_when_statement_does_not_roll_forward():
+    eq = _EQ.assign(equity=1100.0)  # closing 1100 but 900 - 80 + 180 = 1000 -> broken statement
+    d = extract_distributions(_dmpl(closing=1100.0), eq, _NI).iloc[0]
+    assert not d["quality_ok"] and abs(d["rollforward_resid"]) > 0.02
+
+
+def test_fix_share_scale_handles_units_and_thousands():
+    assert fix_share_scale(5_708_000_000, 189.2e9)[1] == 1       # BB: units
+    assert fix_share_scale(11_026_869, 204.5e9)[1] == 1_000      # Itaú: thousands
+    with pytest.raises(ValueError):
+        fix_share_scale(1_000, 189.2e9)
+
+
+def test_extract_shares_uses_latest_version_and_subtracts_treasury():
+    comp = pd.DataFrame({"CNPJ_CIA": ["X", "X"], "DT_REFER": ["2025-12-31"] * 2, "VERSAO": [1, 2],
+                         "QT_ACAO_TOTAL_CAP_INTEGR": [100, 120], "QT_ACAO_TOTAL_TESOURO": [5, 10]})
+    assert extract_shares(comp).loc[0, "shares_raw"] == 110
