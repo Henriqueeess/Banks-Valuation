@@ -46,6 +46,8 @@ Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam p
 - **Valor de mercado por classe:** ON × preço ON + PN × preço PN (aplicar o preço da PN a todas as ações superestima Itaú em 3,7% e Bradesco em 7,1%).
 
 ## Resultados (31/12/2025)
+Relatório completo: [`docs/relatorio_final.md`](docs/relatorio_final.md).
+
 ![Valor do modelo ÷ mercado](outputs/figures/football_field.png)
 ![ROE ex-ágio e trajetória](outputs/figures/roe_trajetoria.png)
 ![Sensibilidade Ke × g](outputs/figures/sensibilidade_ke_g.png)
