@@ -86,3 +86,36 @@ def test_focus_uses_furthest_year_on_last_date_before_reference():
     })
     pi, year = expected_inflation(focus, pd.Timestamp("2025-12-31"))
     assert (pi, year) == (pytest.approx(0.035), 2029)  # ignores later 2026-01-05 data (no look-ahead)
+
+
+# ── ERP (Damodaran, mature market) ───────────────────────────────────────
+from src.erp import parse_brazil_crp, parse_histimpl  # noqa: E402
+
+
+def test_parse_histimpl_finds_header_and_drops_missing_erp():
+    raw = pd.DataFrame([
+        ["Date updated:", "2024-01-05", None, None],
+        ["Year", "T.Bond Rate", "Implied ERP (FCFE)", "other"],
+        [2020, 0.0093, 0.0472, 1],
+        [2021, 0.0151, 0.0424, 1],
+        [2022, 0.0388, None, 1],
+        ["* footnote", None, None, None],
+    ])
+    out = parse_histimpl(raw)
+    assert out["year"].tolist() == [2020, 2021]
+    assert out.loc[1, "erp_mature"] == pytest.approx(0.0424)
+
+
+def test_parse_brazil_crp_reads_rating_and_cds_columns():
+    raw = pd.DataFrame([[None] * 9, ["Date of update:", "2026-01-01"] + [None] * 7,
+                        ["Brazil", "Central and South America", "Ba1", 0.0213, 0.0747, 0.0324, 0.0221, 0.0760, 0.0337]])
+    crp = parse_brazil_crp(raw)
+    assert crp["moodys"] == "Ba1" and crp["crp_rating"] == pytest.approx(0.0324)
+    assert crp["crp_cds"] == pytest.approx(0.0337)
+
+
+def test_ke_does_not_add_country_risk_on_top_of_ntnb():
+    """Option B: Ke = NTN-B-based Rf + beta x MATURE ERP (no CRP). Adding the 3.24% CRP would be double counting."""
+    ke = capm(1.0, rf=0.1110, erp=0.0423)
+    assert ke == pytest.approx(0.1533)
+    assert capm(1.0, rf=0.1110, erp=0.0423 + 0.0324) > ke  # the (wrong) double-counted version is higher

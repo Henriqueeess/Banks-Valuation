@@ -16,16 +16,17 @@ Em bancos, a dívida é insumo operacional, o capital regulatório limita o rein
 |---|---|
 | Lucro líquido e PL (DFP) | CVM Dados Abertos |
 | Selic e IPCA | BCB SGS (séries 432 e 433) |
+| ERP implícito (S&P 500) e risco-país | Damodaran (`histimpl.xls`, `ctryprem.xlsx`) |
 | NTN-B (juro real) | Tesouro Transparente — taxas do Tesouro Direto |
 | Expectativa de IPCA | BCB Focus (Olinda, mediana anual) |
 | Preços e IBOV | Yahoo Finance (`yfinance`) |
-| ERP, risco-país e betas setoriais | Damodaran *(semana 3)* |
+| Betas setoriais | Damodaran *(próxima etapa)* |
 | Margem financeira, PDD e carteira | BCB IF.data *(semana 6)* |
 
 ## Metodologia
 - **ROE** = lucro líquido atribuído aos controladores / PL do controlador no início do ano.
 - **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) será calculada como sensibilidade.
-- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume). O ERP (5,5%) ainda é **provisório** até a próxima etapa.
+- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume). - **ERP (decidido em 10/12/2026)** = prêmio implícito do S&P 500 no fim de cada ano (Damodaran), usado como prêmio de **mercado maduro**. Não se soma risco-país: ele já está no Rf (NTN-B). O risco-país do Brasil (3,24%, rating Ba1) fica guardado só para a sensibilidade da Opção A.
 - **Modelo de Excess Return, P/VP justificado, cenários e decomposição do ROE** — em construção (ver roteiro).
 
 ## Estrutura do projeto
@@ -34,6 +35,7 @@ src/
   config.py      bancos, período, caminhos e premissas
   fetch.py       dados brutos -> data/raw/*.parquet
   transform.py   limpeza CVM -> data/processed/fundamentals.parquet
+  erp.py         ERP de mercado maduro (Damodaran) -> data/processed/erp.parquet
   rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
   report.py      gráficos e tabelas -> outputs/
@@ -56,7 +58,8 @@ pytest
 - [x] Correção: dupla contagem do lucro; Ke calculado com o retorno realizado do IBOV
 - [x] Correção: Bradesco/BB/Santander sem dados após 2019 (o PL passou da conta 2.08 para a 2.07 em 2020)
 - [x] Rf em BRL: NTN-B + Focus (Opção B), série 2010–2025
-- [ ] ERP com fonte (Damodaran), Rf da Opção A como sensibilidade e comparação de betas
+- [x] ERP de mercado maduro (Damodaran), sem dupla contagem de risco-país
+- [ ] Opção A como sensibilidade (UST + risco-país) e comparação de betas com o setorial do Damodaran
 - [ ] Valuation por Excess Return, valor por ação e upside/downside
 - [ ] P/VP justificado × de mercado, cenários e sensibilidade Ke × g
 - [ ] Decomposição do ROE (DuPont, IF.data)

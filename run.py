@@ -5,12 +5,13 @@
 """
 import sys
 
-from src import fetch, model, report, rf, transform
+from src import erp, fetch, model, report, rf, transform
 
 if __name__ == "__main__":
     if "--skip-fetch" not in sys.argv:
         fetch.main()
     transform.main()
     rf.main()
+    erp.main()
     model.main()
     report.main()
