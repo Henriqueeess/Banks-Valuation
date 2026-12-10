@@ -20,7 +20,7 @@ PTD_URL = ("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a
            "resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv")
 FOCUS_URL = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais"
 DAMODARAN_BASE = "https://pages.stern.nyu.edu/~adamodar/pc/datasets/"
-STATEMENTS = ["DRE", "BPP", "DFC_MI", "DMPL"]  # income, liabilities+equity, cash flow, equity changes
+STATEMENTS = ["DRE", "BPA", "BPP", "DFC_MI", "DMPL"]  # income, assets, liabilities+equity, cash flow, equity changes
 
 
 def _cvm_zip(year: int) -> zipfile.ZipFile | None:
@@ -41,8 +41,9 @@ def _read_statement(zf: zipfile.ZipFile, stmt: str) -> pd.DataFrame:
     return pd.read_csv(zf.open(names[0]), sep=";", encoding="latin1", dtype={"CD_CONTA": str})
 
 
-def fetch_cvm(years=None) -> None:
+def fetch_cvm(years=None, statements=None) -> None:
     years = years or range(config.START_YEAR, config.END_YEAR + 1)
+    statements = statements or STATEMENTS
     cnpjs = {b["cnpj"] for b in config.BANKS}
     out = config.DATA_RAW / "cvm"
     out.mkdir(parents=True, exist_ok=True)
@@ -51,7 +52,7 @@ def fetch_cvm(years=None) -> None:
         zf = _cvm_zip(year)
         if zf is None:
             continue
-        for stmt in STATEMENTS:
+        for stmt in statements:
             df = _read_statement(zf, stmt)
             if df.empty:
                 print(f"  [WARN] {stmt} {year}: file not found")
@@ -125,7 +126,8 @@ def fetch_damodaran() -> None:
 def fetch_prices() -> None:
     import yfinance as yf
 
-    tickers = [b["ticker"] for b in config.BANKS] + [config.MARKET_INDEX]
+    tickers = ([b["ticker"] for b in config.BANKS] + [b[k] for b in config.BANKS for k in ("ticker_on", "ticker_pn") if k in b]
+               + [config.MARKET_INDEX])
     px = yf.download(tickers, start=f"{config.START_YEAR - 5}-01-01",
                      end=f"{config.END_YEAR + 1}-01-01", auto_adjust=False, progress=False)
     (config.DATA_RAW / "market").mkdir(parents=True, exist_ok=True)

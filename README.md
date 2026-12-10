@@ -36,7 +36,10 @@ Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam p
 - **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) será calculada como sensibilidade.
 - **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume). - **Beta (decidido em 10/12/2026):** a **base do valuation é o beta setorial do Damodaran** (bancos de mercados emergentes, *Money Center*, 0,59, sem ajuste de Blume nem re-alavancagem). A regressão (semanal, 5 anos) fica para estimação, diagnóstico econométrico (`src/beta_diagnostics.py`) e verificação cruzada.
 - **ERP (decidido em 10/12/2026)** = prêmio implícito do S&P 500 no fim de cada ano (Damodaran), usado como prêmio de **mercado maduro**. Não se soma risco-país: ele já está no Rf (NTN-B). O risco-país do Brasil (3,24%, rating Ba1) fica guardado só para a sensibilidade da Opção A.
-- **Modelo de Excess Return, P/VP justificado, cenários e decomposição do ROE** — em construção (ver roteiro).
+- **Base de patrimônio (decisão 02, 10/12/2026): PL e ROE ex-ágio.** Com o PL crescendo a g, o ágio cresceria junto, o que não faz sentido. Mantemos o ágio fixo e valoramos sobre o PL ex-ágio (`src/basis.py`). Santander: ágio de R$ 27,8 bi da linha *Goodwill* do BPA da CVM. Itaú (~R$ 6 bi) e Bradesco (~R$ 9 bi): **estimativas** a partir da conciliação BRGAAP→IFRS dos releases; BB: imaterial. O BB também tem ~R$ 4,1 bi de instrumento híbrido (IECP) dentro do PL, descontado.
+- **Excess Return (`src/excess_return.py`):** Valor = PL₀ + Σ (ROEₜ − Ke)·PLₜ₋₁/(1+Ke)ᵗ + VT/(1+Ke)ᴺ, com VT = (ROE_LP − Ke)·PL_N/(Ke − g). ROE converge linearmente em 5 anos do ROE contábil ex-ágio de 2025 até o ROE_LP; payout derivado = 1 − g/ROE (o PL cresce exatamente a g). **ROE_LP = média dos últimos 10 anos do ROE contábil ex-ágio de cada banco** (regra fixada antes de ver os resultados).
+- **Cenários:** base (g = 5%), pessimista (Ke +1,5 p.p., ROE_LP −3 p.p., g = 3,5%) e otimista (Ke −1,0 p.p., ROE_LP +2 p.p., g = 6%, partindo do ROE recorrente divulgado). Sensibilidades Ke × g e ROE_LP × g e o ROE_LP implícito no preço de mercado saem em `outputs/`.
+- **Valor de mercado por classe:** ON × preço ON + PN × preço PN (aplicar o preço da PN a todas as ações superestima Itaú em 3,7% e Bradesco em 7,1%).
 
 ## Estrutura do projeto
 ```
@@ -47,6 +50,8 @@ src/
   erp.py         ERP de mercado maduro (Damodaran) -> data/processed/erp.parquet
   beta_sector.py beta setorial do Damodaran (base do valuation)
   beta_diagnostics.py testes econométricos da regressão do beta
+  basis.py       base ex-ágio/híbrido, ROE_LP e valor de mercado por classe ON/PN
+  excess_return.py modelo Excess Return, cenários e sensibilidades
   inputs.py      insumos do valuation (PL, payout, ações, preço, P/VP de mercado)
   rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
@@ -73,8 +78,8 @@ pytest
 - [x] ERP de mercado maduro (Damodaran), sem dupla contagem de risco-país
 - [x] Diagnóstico econométrico do beta e beta setorial do Damodaran como base
 - [ ] Opção A como sensibilidade (UST + risco-país)
-- [ ] Valuation por Excess Return, valor por ação e upside/downside
-- [ ] P/VP justificado × de mercado, cenários e sensibilidade Ke × g
+- [x] Valuation por Excess Return, valor por ação e upside/downside
+- [x] P/VP do modelo × de mercado, cenários e sensibilidades Ke × g e ROE_LP × g
 - [ ] Decomposição do ROE (DuPont, IF.data)
 
 ## Limitações

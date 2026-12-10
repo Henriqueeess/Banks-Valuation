@@ -149,13 +149,29 @@ def extract_distributions(dmpl: pd.DataFrame, eq: pd.DataFrame, ni: pd.DataFrame
     return pd.DataFrame(out)
 
 
+def extract_goodwill(bpa: pd.DataFrame) -> pd.DataFrame:
+    """Goodwill (R$) from the asset side of the balance sheet (CVM 1.07.02 / 1.08.02, line 'Goodwill').
+
+    Only some banks report goodwill on its own line (Santander does; Itaú, Bradesco and BB keep it inside
+    'Intangíveis' or 'Investimentos'). Banks without the line get goodwill = 0 and goodwill_reported = False.
+    """
+    df = _last_year_only(bpa)
+    df["desc"] = _norm(df["DS_CONTA"])
+    df["level"] = df["CD_CONTA"].str.count(r"\.")
+    g = df[df["desc"] == "GOODWILL"].sort_values(["CNPJ_CIA", "year", "level"])
+    g = g.groupby(["CNPJ_CIA", "year"], as_index=False).first()
+    return pd.DataFrame({"cnpj": g["CNPJ_CIA"], "year": g["year"], "goodwill": g["value"], "goodwill_reported": True})
+
+
 def extract_shares(comp: pd.DataFrame) -> pd.DataFrame:
     """Shares outstanding (total - treasury) from the capital composition, latest version per year."""
     c = comp.copy()
     c["year"] = pd.to_datetime(c["DT_REFER"]).dt.year
     c = c.sort_values(["CNPJ_CIA", "year", "DT_REFER", "VERSAO"]).groupby(["CNPJ_CIA", "year"]).tail(1)
     return pd.DataFrame({"cnpj": c["CNPJ_CIA"], "year": c["year"],
-                         "shares_raw": c["QT_ACAO_TOTAL_CAP_INTEGR"] - c["QT_ACAO_TOTAL_TESOURO"]}).reset_index(drop=True)
+                         "shares_raw": c["QT_ACAO_TOTAL_CAP_INTEGR"] - c["QT_ACAO_TOTAL_TESOURO"],
+                         "on_raw": c["QT_ACAO_ORDIN_CAP_INTEGR"] - c["QT_ACAO_ORDIN_TESOURO"],
+                         "pn_raw": c["QT_ACAO_PREF_CAP_INTEGR"] - c["QT_ACAO_PREF_TESOURO"]}).reset_index(drop=True)
 
 
 def fix_share_scale(shares_raw: float, equity: float) -> tuple[float, int]:
@@ -172,6 +188,10 @@ def main() -> None:
     ni = extract_net_income(_load("DRE"))
     eq = extract_equity(_load("BPP"))
     df = compute_roe(ni, eq)
+    gw = extract_goodwill(_load("BPA"))
+    df = df.merge(gw, on=["cnpj", "year"], how="left")
+    df["goodwill"] = df["goodwill"].fillna(0.0)
+    df["goodwill_reported"] = df["goodwill_reported"].fillna(False).astype(bool)
     df.insert(0, "bank", df["cnpj"].map(names))
     config.DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
     df.to_parquet(config.DATA_PROCESSED / "fundamentals.parquet", index=False)
