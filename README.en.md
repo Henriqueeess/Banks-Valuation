@@ -1,7 +1,9 @@
 # Brazilian Bank Valuation — Excess Return Model (v2)
 
+[![Português](https://img.shields.io/badge/idioma-Português-lightgrey)](README.md) [![English](https://img.shields.io/badge/language-English-009c3b)](README.en.md)
+
 > **Not investment advice.** Academic and portfolio project.
-> [Versão em português](README.md) · Full report (Portuguese): [`docs/relatorio_final.md`](docs/relatorio_final.md)
+> Full report (Portuguese): [`docs/relatorio_final.md`](docs/relatorio_final.md)
 
 Valuation of the four largest listed banks in Brazil — Itaú Unibanco (ITUB4), Bradesco (BBDC4), Banco do Brasil (BBAS3) and Santander Brasil (SANB11) — over 2010–2025, with a valuation date of 31 December 2025.
 
