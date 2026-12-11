@@ -1,8 +1,9 @@
 """Layer 3 — cost of equity and value-creation spread.
 
-Week 1 scope: ex-ante CAPM with PROVISIONAL inputs (src/config.py) and
-weekly-return betas with Blume adjustment. Excess Return valuation,
-justified P/B and scenarios are added in weeks 4–5.
+Ex-ante CAPM for each year-end: Rf from src/rf.py (NTN-B + Focus), ERP from src/erp.py and
+weekly-return regression betas with Blume adjustment (cross-check). The sector beta, which is
+the valuation base, is applied to the valuation year (ke_sector). The valuation itself is in
+src/excess_return.py.
 
     python -m src.model
 """

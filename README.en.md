@@ -85,7 +85,7 @@ src/
   rf.py          risk-free rate (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
   plots.py       report charts (football field, ROE, heat maps, Ke methods)
-  report.py      charts and tables -> outputs/
+  report.py      historical ROE − Ke spread -> outputs/ke_spread.csv
   diagnose.py    data coverage diagnostic
 tests/           pytest
 legacy/          v1 script (kept for reference)

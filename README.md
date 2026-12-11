@@ -38,7 +38,7 @@ Todos os dados vêm de fontes oficiais (CVM, BCB, Tesouro, Damodaran) e passam p
 ## Metodologia
 - **ROE** = lucro líquido atribuído aos controladores / PL do controlador no início do ano.
 - **Rf (Opção B, decidida em 09/12/2026)** = (1 + juro real da NTN-B de ~10 anos) × (1 + IPCA esperado do Focus) − 1 (equação de Fisher). O risco-país já está dentro do juro da NTN-B e **não** é somado de novo no ERP. A Opção A (T-bond + risco-país) é calculada como sensibilidade.
-- **Ke (CAPM, ex-ante)** = Rf + β × ERP. β por regressão de retornos semanais contra o IBOV (janela de 5 anos, ajuste de Blume).
+- **Ke (CAPM, ex-ante)** = Rf + β × ERP. A base usa o β setorial (item abaixo); o β de regressão (retornos semanais contra o IBOV, janela de 5 anos, ajuste de Blume) serve de verificação cruzada.
 - **Beta (decidido em 10/12/2026):** a **base do valuation é o beta setorial do Damodaran** (bancos de mercados emergentes, *Money Center*, 0,59, sem ajuste de Blume nem re-alavancagem). A regressão (semanal, 5 anos) fica para estimação, diagnóstico econométrico (`src/beta_diagnostics.py`) e verificação cruzada.
 - **ERP (decidido em 10/12/2026)** = prêmio implícito do S&P 500 no fim de cada ano (Damodaran), usado como prêmio de **mercado maduro**. Não se soma risco-país: ele já está no Rf (NTN-B). O risco-país do Brasil (3,24%, rating Ba1) fica guardado só para a sensibilidade da Opção A.
 - **Base de patrimônio (decisão 02, 10/12/2026): PL e ROE ex-ágio.** Com o PL crescendo a g, o ágio cresceria junto, o que não faz sentido. Mantemos o ágio fixo e valoramos sobre o PL ex-ágio (`src/basis.py`). Santander: ágio de R$ 27,8 bi da linha *Goodwill* do BPA da CVM. Itaú (~R$ 6 bi) e Bradesco (~R$ 9 bi): **estimativas** a partir da conciliação BRGAAP→IFRS dos releases; BB: imaterial. O BB também tem ~R$ 4,1 bi de instrumento híbrido (IECP) dentro do PL, descontado.
@@ -77,7 +77,7 @@ src/
   rf.py          taxa livre de risco (NTN-B + Focus) -> data/processed/rf.parquet
   model.py       beta, Ke, spread -> data/processed/ke_spread.parquet
   plots.py       gráficos do relatório (football field, ROE, mapas de calor, métodos de Ke)
-  report.py      gráficos e tabelas -> outputs/
+  report.py      spread histórico ROE − Ke -> outputs/ke_spread.csv
   diagnose.py    diagnóstico de cobertura dos dados
 tests/           pytest
 legacy/          script da v1 (mantido como referência)
