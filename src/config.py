@@ -1,4 +1,4 @@
-"""Central configuration: banks, period, paths and (provisional) Ke assumptions."""
+"""Central configuration: banks, period, paths, Ke settings, equity-base adjustments and scenarios."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,9 +21,7 @@ BANKS = [
 MARKET_INDEX = "^BVSP"
 
 # ── Cost of equity (CAPM) ─────────────────────────────────────────────
-# PROVISIONAL values (week 1). To be replaced in week 3 by sourced and
-# dated inputs: NTN-B long real yield + Focus inflation (Option B) or
-# UST 10y + country risk (Option A); Damodaran ERP. See README/Method.
+# Sourced inputs: Rf in src/rf.py, ERP in src/erp.py, sector beta in src/beta_sector.py.
 # Country risk must be counted ONCE (either in Rf or in ERP, never both).
 # Rf (decided 2026-12-09): Option B — long NTN-B real yield combined with Focus
 # expected inflation via Fisher. Option A (UST + country risk) is a sensitivity.

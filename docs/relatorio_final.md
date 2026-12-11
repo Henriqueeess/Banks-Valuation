@@ -48,10 +48,10 @@ Erros encontrados e corrigidos em relação à v1: lucro contado em dobro; Ke ca
 
 ## 5. Como ler
 
-- **Itaú:** o preço exige um ROE de longo prazo acima da própria média histórica. É um prêmio de qualidade, não necessariamente sobrevalorização: o −15% do caso-base está dentro da margem de erro do modelo (no Itaú, ±1 p.p. de Ke move o valor em cerca de −9% a +14%).
+- **Itaú:** o preço exige um ROE de longo prazo acima da própria média histórica. É um prêmio de qualidade, não necessariamente sobrevalorização: o −15% do caso-base está dentro da margem de erro do modelo (no Itaú, ±1 p.p. de Ke move o valor em cerca de −10% a +13%).
 - **Bradesco e Santander:** o preço assume ROE abaixo da média de 10 anos; o caso-base fica de 10% a 13% acima do mercado. Esse upside moderado depende de aceitar o Ke de 13,6% (beta setorial): com o beta de regressão (Ke de 15,1% a 15,6%) ele desaparece e vira downside (Bradesco −8%, Santander −7%). Por isso é um resultado condicionado ao método escolhido, não uma conclusão robusta.
-- **Banco do Brasil:** a maior distância (+38%) e a maior incerteza. O ROE de 2025 é de 7,8% sem ágio e o valor depende de o ROE voltar a ~13,9%. O DuPont mostra o ROA caindo (0,70% contra 1,18% na média) e a parcela dos controladores em 82% (89% na média). O imposto foi um crédito de R$ 11,2 bi sobre lucro antes do imposto de R$ 5,6 bi; a origem está na subseção 5.1.
-- **Santander:** o resultado é sensível à regra do ROE de longo prazo (média de 17,7% contra ROE de 2025 de 13,9%) e a alavancagem subiu (10,4× contra 8,3× na média), então parte do ROE vem de alavancagem, não de margem.
+- **Banco do Brasil:** a maior distância (+38%) e a maior incerteza. O ROE de 2025 é de 7,8% sem ágio e o valor depende de o ROE voltar a ~13,9%. O DuPont mostra o ROA caindo (0,70% contra 1,18% na média de 2016–2024) e a parcela dos controladores em 82% (89% na mesma média). O imposto foi um crédito de R$ 11,2 bi sobre lucro antes do imposto de R$ 5,6 bi; a origem está na subseção 5.1.
+- **Santander:** o resultado é sensível à regra do ROE de longo prazo (média de 17,7% contra ROE de 2025 de 13,9%) e a alavancagem subiu (10,4× contra 8,3× na média de 2016–2024), então parte do ROE vem de alavancagem, não de margem.
 
 ### 5.1 Crédito fiscal do Banco do Brasil em 2025 (nota 29 do IFRS)
 
@@ -63,7 +63,7 @@ Erros encontrados e corrigidos em relação à v1: lucro contado em dobro; Ke ca
 ## 6. Robustez
 
 - **Método do Ke.** Com o β de regressão (Ke de 15,1% a 15,6%), o valor cai de 16% a 21% e Itaú (−29%), Bradesco (−8%) e Santander (−7%) passam a ter downside; o BB mantém upside (+10%). Com a Opção A (T-bond 10 anos 4,18% + β × (ERP + risco-país 3,24%), convertida pela paridade de inflação) e β setorial, o Ke cai para 9,9% e o valor sobe de 75% a 83%; essa variante não é a base porque o T-bond não carrega o juro real alto do Brasil. A Opção A com β de regressão (12,6% a 13,5%) fica perto da base, por compensação de erros, não por confirmação.
-- **Regra do ROE de longo prazo (Santander).** O ágio do Santander é quase constante (R$ 27,8–28,4 bi) enquanto o PL cresceu: era 36% do PL em 2015 e é 23% em 2025. O ROE ex-ágio de anos antigos é multiplicado por um fator maior (1,56× em 2016 contra 1,30× em 2025), o que eleva a média de 10 anos (17,7%) sobre o ROE ex-ágio de hoje (13,9%). Reescalando o ROE contábil médio (12,5%) pelo fator de 2025, a média seria cerca de 16,3%, e o valor do caso-base cai de R$ 138,3 bi para R$ 124,4 bi (de +10% para −1% sobre o mercado). Com ROE de longo prazo igual ao de 2025 (13,9%), o valor é R$ 101,0 bi (−20%). Mantivemos a regra original (definida antes dos resultados), mas o upside do Santander deve ser lido como **dentro da margem de erro**.
+- **Regra do ROE de longo prazo (Santander).** O ágio do Santander é quase constante (R$ 27,8–28,4 bi) enquanto o PL cresceu: era 36% do PL em 2015 e é 23% em 2025. O ROE ex-ágio de anos antigos é multiplicado por um fator maior (1,56× em 2016 contra 1,30× em 2025), o que eleva a média de 10 anos (17,7%) sobre o ROE ex-ágio de hoje (13,9%). Reescalando o ROE contábil médio (12,5%) pelo fator de 2025, a média seria cerca de 16,4%, e o valor do caso-base cai de R$ 138,3 bi para R$ 125,1 bi (de +10% para −0,5% sobre o mercado). Com ROE de longo prazo igual ao de 2025 (13,9%), o valor é R$ 101,4 bi (−19%). Mantivemos a regra original (definida antes dos resultados), mas o upside do Santander deve ser lido como **dentro da margem de erro**.
 - **Ágio estimado.** Variar o ágio de Itaú (R$ 0–12 bi) e Bradesco (R$ 0–18 bi) muda o valor em no máximo ±2,4% e ±6%; BB (R$ 0–3 bi), ≤ 1,1%.
 - **Ke × g e ROE_LP × g:** mapas completos em `outputs/figures/sensibilidade_ke_g.png` e `outputs/sens_roelp_g.csv`.
 
@@ -78,4 +78,4 @@ Erros encontrados e corrigidos em relação à v1: lucro contado em dobro; Ke ca
 
 ## 8. Reprodutibilidade
 
-`python run.py` executa tudo (coleta, limpeza, modelo, sensibilidades, DuPont, gráficos). 35 testes em `tests/`. Decisões e conferências registradas na ordem em que foram tomadas.
+`python run.py` executa tudo (coleta, limpeza, modelo, sensibilidades, DuPont, gráficos). 56 testes em `tests/`. Decisões e conferências registradas na ordem em que foram tomadas.
