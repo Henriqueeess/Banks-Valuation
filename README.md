@@ -1,7 +1,9 @@
 # Valuation dos Bancos Brasileiros — Modelo de Excess Return (v2)
 
+[![Português](https://img.shields.io/badge/idioma-Português-009c3b)](README.md) [![English](https://img.shields.io/badge/language-English-lightgrey)](README.en.md)
+
 > **Não é recomendação de investimento.** Projeto acadêmico e de portfólio.
-> [English version](README.en.md) · Relatório completo: [`docs/relatorio_final.md`](docs/relatorio_final.md)
+> Relatório completo: [`docs/relatorio_final.md`](docs/relatorio_final.md)
 
 Valuation dos quatro maiores bancos listados do Brasil — Itaú Unibanco (ITUB4), Bradesco (BBDC4), Banco do Brasil (BBAS3) e Santander Brasil (SANB11) — no período de 2010 a 2025.
 
